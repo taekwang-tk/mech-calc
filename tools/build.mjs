@@ -18,7 +18,10 @@ if (!pw) {
 }
 if (!pw || pw.length < 4) { console.error('암호는 4자 이상이어야 합니다.'); process.exit(1); }
 
-const app = await readFile(new URL('src/app.html', root));
+// 빌드 번호(빌드 시각): 앱 안의 BUILD 와 sw.js 의 CACHE 에 같은 값을 넣어
+// 앱이 서버의 sw.js 와 비교해 새 버전 알림을 띄울 수 있게 함 (src/app.html 원본은 그대로 둠)
+const BUILD = String(Date.now());
+const app = Buffer.from((await readFile(new URL('src/app.html', root), 'utf8')).replace(/const BUILD='[^']*'/, `const BUILD='${BUILD}'`));
 // 같은 salt 를 재사용 → 암호가 같으면 기기에 기억된 키가 업데이트 후에도 그대로 유효
 // (새 salt 를 원하면 NEW_SALT=1)
 let salt = crypto.getRandomValues(new Uint8Array(16));
@@ -41,6 +44,6 @@ await writeFile(new URL('index.html', root), loader.replace('/*DATA*/', () => da
 // 서비스워커 캐시 이름 갱신 (새 버전이 바로 반영되도록)
 const swPath = new URL('sw.js', root);
 const sw = await readFile(swPath, 'utf8');
-await writeFile(swPath, sw.replace(/const CACHE='[^']*'/, `const CACHE='mdc-${Date.now()}'`));
+await writeFile(swPath, sw.replace(/const CACHE='[^']*'/, `const CACHE='mdc-${BUILD}'`));
 
-console.log(`index.html 생성 완료 (${(ct.length / 1024).toFixed(1)} KB 암호문)`);
+console.log(`index.html 생성 완료 (${(ct.length / 1024).toFixed(1)} KB 암호문, 빌드 ${BUILD})`);

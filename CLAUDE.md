@@ -8,3 +8,4 @@
 - 암호화된 PWA. 원본은 `src/app.html` (git 제외), 공개 파일은 `index.html` (암호문).
 - 수정 순서: `node tools/decrypt.mjs` → `src/app.html` 수정 → `node tools/build.mjs` → 커밋·푸시.
 - 암호는 저장소에 절대 기록하지 않는다.
+- 새 버전 알림: `tools/build.mjs` 가 빌드 시각을 앱의 `BUILD` 와 `sw.js` 의 `CACHE` 에 같이 넣는다. 앱은 서버 `sw.js` 번호가 더 크면 하단 알림을 띄운다. `src/app.html` 의 `const BUILD='dev'` 는 그대로 둔다.
