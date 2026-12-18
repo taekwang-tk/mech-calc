@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="기계설계">
+<meta name="theme-color" content="#0b5f66">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>기계설계 계산기</title>
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--ink:#16191d;--mute:#626a73;--line:#e1e4e1;--acc:#0b5f66;--acc-ink:#fff;--err:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#111416;--card:#1b1f22;--ink:#e9ecee;--mute:#9aa3ab;--line:#2c3236;--acc:#4fb3ba;--acc-ink:#0b1416;--err:#f97066}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:20px}
+form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px}
+img{width:64px;height:64px;border-radius:14px;display:block;margin:0 auto 12px}
+h1{font-size:20px;text-align:center;margin:0 0 4px}
+p.sub{text-align:center;color:var(--mute);font-size:14px;margin:0 0 20px}
+input[type=password]{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:12px 2px}
+button{width:100%;font:inherit;font-weight:600;padding:12px;border:0;border-radius:11px;background:var(--acc);color:var(--acc-ink);cursor:pointer}
+button:disabled{opacity:.6}
+#err{color:var(--err);font-size:14px;text-align:center;min-height:21px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<form id="f" autocomplete="on">
+  <img src="icons/icon-180.png" alt="">
+  <h1>기계설계 계산기</h1>
+  <p class="sub">암호를 입력하세요</p>
+  <input type="text" name="username" value="mech-calc" autocomplete="username" hidden>
+  <input type="password" id="pw" autocomplete="current-password" placeholder="암호" required>
+  <label><input type="checkbox" id="rem" checked> 이 기기에서 암호 기억</label>
+  <button id="go">열기</button>
+  <p id="err"></p>
+</form>
+<script>
+const DATA=/*DATA*/;
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const tob64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function deriveKey(pw){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(DATA.salt),iterations:DATA.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['decrypt']);
+}
+async function openApp(key){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(DATA.iv)},key,b64(DATA.ct));
+  const html=new TextDecoder().decode(pt);
+  document.open(); document.write(html); document.close();
+}
+(async()=>{
+  if(!window.crypto||!crypto.subtle){document.getElementById('err').textContent='HTTPS 주소로 접속해야 합니다.';return;}
+  const saved=JSON.parse(localStorage.getItem('mdc-key')||'null');
+  if(saved&&saved.salt===DATA.salt){
+    try{ const key=await crypto.subtle.importKey('raw',b64(saved.k),'AES-GCM',false,['decrypt']); await openApp(key); return; }
+    catch(e){ localStorage.removeItem('mdc-key'); }
+  }
+  document.getElementById('pw').focus();
+})();
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const btn=document.getElementById('go'), err=document.getElementById('err');
+  btn.disabled=true; err.textContent='확인 중…';
+  try{
+    const key=await deriveKey(document.getElementById('pw').value);
+    const raw=await crypto.subtle.exportKey('raw',key);
+    await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(DATA.iv)},key,b64(DATA.ct));
+    if(document.getElementById('rem').checked) localStorage.setItem('mdc-key',JSON.stringify({salt:DATA.salt,k:tob64(raw)}));
+    await openApp(key);
+  }catch(x){ err.textContent='암호가 올바르지 않습니다.'; btn.disabled=false; }
+});
+</script>
+</body>
+</html>

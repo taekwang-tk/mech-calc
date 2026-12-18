@@ -1,0 +1,4 @@
+# 암호화 전 원본은 절대 올리지 않음
+src/
+node_modules/
+.DS_Store
