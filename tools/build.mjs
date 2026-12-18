@@ -19,7 +19,15 @@ if (!pw) {
 if (!pw || pw.length < 4) { console.error('암호는 4자 이상이어야 합니다.'); process.exit(1); }
 
 const app = await readFile(new URL('src/app.html', root));
-const salt = crypto.getRandomValues(new Uint8Array(16));
+// 같은 salt 를 재사용 → 암호가 같으면 기기에 기억된 키가 업데이트 후에도 그대로 유효
+// (새 salt 를 원하면 NEW_SALT=1)
+let salt = crypto.getRandomValues(new Uint8Array(16));
+if (!process.env.NEW_SALT) {
+  try {
+    const prev = (await readFile(new URL('index.html', root), 'utf8')).match(/const DATA=(\{.*?\});/s);
+    if (prev) salt = new Uint8Array(Buffer.from(JSON.parse(prev[1]).salt, 'base64'));
+  } catch {}
+}
 const iv = crypto.getRandomValues(new Uint8Array(12));
 const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
 const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
