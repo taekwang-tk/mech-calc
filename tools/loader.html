@@ -51,6 +51,8 @@ async function deriveKey(pw){
 async function openApp(key){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(DATA.iv)},key,b64(DATA.ct));
   const html=new TextDecoder().decode(pt);
+  // 로더 페이지를 다 읽기 전에 덮어쓰면 암호 화면 스타일이 앱에 섞여 남으므로, 다 읽은 뒤에 연다
+  if(document.readyState==='loading') await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
   document.open(); document.write(html); document.close();
 }
 (async()=>{

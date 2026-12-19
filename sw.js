@@ -1,5 +1,5 @@
 // 오프라인 실행용 서비스워커: 네트워크 우선, 실패 시 캐시
-const CACHE='mdc-1797645076626';
+const CACHE='mdc-1797645229688';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-180.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
